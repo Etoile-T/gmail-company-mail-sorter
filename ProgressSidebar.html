@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <style>
+      body {
+        font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+        margin: 16px;
+        color: #1f2937;
+      }
+      .title {
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 12px;
+      }
+      .status {
+        border: 1px solid #d1d5db;
+        border-radius: 10px;
+        padding: 12px;
+        margin-bottom: 12px;
+        background: #f9fafb;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+      .running { background: #dbeafe; color: #1d4ed8; }
+      .waiting { background: #fef3c7; color: #92400e; }
+      .completed { background: #dcfce7; color: #166534; }
+      .error { background: #fee2e2; color: #b91c1c; }
+      .idle { background: #e5e7eb; color: #374151; }
+      .line {
+        font-size: 13px;
+        margin-top: 6px;
+        word-break: break-word;
+      }
+      .progress {
+        margin-top: 10px;
+      }
+      progress {
+        width: 100%;
+        height: 14px;
+      }
+      .meta {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .card {
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 10px;
+        background: #fff;
+      }
+      .label {
+        font-size: 11px;
+        color: #6b7280;
+      }
+      .value {
+        font-size: 16px;
+        font-weight: 700;
+        margin-top: 4px;
+      }
+      .small {
+        font-size: 12px;
+        color: #6b7280;
+        margin-top: 10px;
+      }
+      button {
+        margin-top: 12px;
+        width: 100%;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 12px;
+        background: #111827;
+        color: #fff;
+        font-size: 13px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="title">メール振り分け進捗</div>
+    <div id="status" class="status">読込中...</div>
+    <button onclick="loadStatus()">更新</button>
+
+    <script>
+      function escapeHtml(value) {
+        return String(value == null ? "" : value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function renderStatus(status) {
+        const state = status.state || "idle";
+        const title = escapeHtml(status.title || "待機中");
+        const message = escapeHtml(status.message || "");
+        const current = Number(status.current || 0);
+        const total = Number(status.total || 0);
+        const ratio = total > 0 ? Math.min(current, total) : 0;
+        const percent = total > 0 ? Math.round((ratio / total) * 100) : 0;
+
+        document.getElementById("status").innerHTML = `
+          <div class="badge ${escapeHtml(state)}">${escapeHtml(state.toUpperCase())}</div>
+          <div class="line"><strong>${title}</strong></div>
+          <div class="line">${message}</div>
+          <div class="line">${escapeHtml(status.currentLabelName || "")}</div>
+          <div class="progress">
+            <progress max="${total || 1}" value="${ratio}"></progress>
+            <div class="small">${current} / ${total} (${percent}%)</div>
+          </div>
+          <div class="meta">
+            <div class="card">
+              <div class="label">移動件数</div>
+              <div class="value">${Number(status.movedThreadCount || 0)}</div>
+            </div>
+            <div class="card">
+              <div class="label">作成ラベル数</div>
+              <div class="value">${Number(status.createdLabelCount || 0)}</div>
+            </div>
+            <div class="card">
+              <div class="label">削除ラベル数</div>
+              <div class="value">${Number(status.removedSourceLabelCount || 0)}</div>
+            </div>
+            <div class="card">
+              <div class="label">更新時刻</div>
+              <div class="value" style="font-size:12px;">${escapeHtml(status.updatedAt || "-")}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function loadStatus() {
+        google.script.run
+          .withSuccessHandler(renderStatus)
+          .getProgressStatus();
+      }
+
+      loadStatus();
+      setInterval(loadStatus, 1500);
+    </script>
+  </body>
+</html>

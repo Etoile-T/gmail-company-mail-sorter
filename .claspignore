@@ -1,0 +1,11 @@
+.git/**
+.gitignore
+README.md
+node_modules/**
+npm-debug.log
+package-lock.json
+package.json
+*.md
+*.sh
+*.log
+.DS_Store
